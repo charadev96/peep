@@ -259,6 +259,17 @@ func (m Model) Cursor() int {
 	return m.cursor
 }
 
+func (m Model) Rows() []string {
+	return m.rows
+}
+
+func (m Model) RowAtCursor() string {
+	if len(m.rows) == 0 {
+		return ""
+	}
+	return m.rows[m.cursor]
+}
+
 func (m *Model) Focus() {
 	m.focus = true
 	m.UpdateViewport()
