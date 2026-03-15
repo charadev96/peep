@@ -10,6 +10,7 @@ import (
 
 type Model struct {
 	KeyMap      KeyMap
+	Title       string
 	ScrollAhead int
 
 	cursor int
@@ -59,18 +60,30 @@ func DefaultKeyMap() KeyMap {
 }
 
 type Styles struct {
+	Base   lipgloss.Style
+	Title  lipgloss.Style
 	Cell   lipgloss.Style
 	Cursor lipgloss.Style
 }
 
 func DefaultStyles() Styles {
 	return Styles{
+		Base: lipgloss.NewStyle().
+			Border(lipgloss.NormalBorder()).
+			BorderForeground(lipgloss.Color("0")),
+
+		Title: lipgloss.NewStyle().
+			Bold(true).
+			Padding(0, 1).
+			Foreground(lipgloss.Color("6")),
+
 		Cell: lipgloss.NewStyle().
 			Padding(0, 1),
 
 		Cursor: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(lipgloss.Color("212")),
+			Foreground(lipgloss.Color("15")).
+			Background(lipgloss.Color("0")),
 	}
 }
 
@@ -103,6 +116,12 @@ func WithKeyMap(km KeyMap) Option {
 func WithScrollAhead(a int) Option {
 	return func(m *Model) {
 		m.ScrollAhead = a
+	}
+}
+
+func WithTitle(t string) Option {
+	return func(m *Model) {
+		m.Title = t
 	}
 }
 
@@ -165,7 +184,25 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 }
 
 func (m Model) View() string {
-	return m.viewport.View()
+	c := lipgloss.NewCompositor(
+		lipgloss.NewLayer(
+			m.styles.Base.Render(m.viewport.View()),
+		),
+	)
+
+	if m.Title != "" {
+		c.AddLayers(lipgloss.NewLayer(
+			m.styles.Title.Render(m.viewTitle()),
+		).X(1).Z(2))
+	}
+
+	return c.Render()
+}
+
+func (m *Model) viewTitle() string {
+	s := m.Title
+	s = ansi.TruncateLeft(s, -m.Width()+ansi.StringWidth(s)+3, "…")
+	return s
 }
 
 func (m *Model) viewRows() []string {
